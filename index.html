@@ -5,29 +5,52 @@
 			Click anywhere to start or stop
 		</p>
 	</div>
+	<div id="cursor-bar"></div>
 </body>
 
 <script>
 
-let isVertical = true;
+const COLUMN_WIDTH = 200; // px, width of one black or white column
+let whiteFirst = false; // false: the first column is black, the second white; true: swapped
 let isEnabled = false;
+
+// Horizontal bar centred on the mouse cursor. It continues the columns in colour:
+// magenta where the column is white, green where it is black.
+const BAR_HEIGHT = 32; // px
+const bar = document.getElementById("cursor-bar");
+bar.style.height = BAR_HEIGHT + "px";
+
+function stripes(white, black) {
+	const [a, b] = whiteFirst ? [white, black] : [black, white];
+	const w = COLUMN_WIDTH;
+	return `repeating-linear-gradient(to right, ${a} 0px, ${a} ${w}px, ${b} ${w}px, ${b} ${2 * w}px)`;
+}
+
+function drawMain() {
+	document.getElementById("main").style.backgroundImage = stripes("#fff", "#000");
+}
+drawMain();
+
+function drawBar() {
+	bar.style.backgroundImage = stripes("#f0f", "#0f0");
+	// line the bar's columns up with the page's (#main starts after the body margin)
+	bar.style.backgroundPositionX = document.getElementById("main").getBoundingClientRect().left + "px";
+}
+drawBar();
+
+document.addEventListener("mousemove", (e) => {
+	bar.style.top = (e.clientY - BAR_HEIGHT / 2) + "px";
+	bar.style.display = "block";
+	drawBar();
+});
 
 setInterval(() => {
 	if (!isEnabled) return
 
-	const main = document.getElementById("main");
-
-	if (isVertical) {
-		// Horizontal bars
-		main.style.backgroundImage =
-			"repeating-linear-gradient(to bottom, #000 0px, #000 100px, #000 100px, #000 200px)";
-	} else {
-		// Vertical bars
-		main.style.backgroundImage =
-			"repeating-linear-gradient(to right, #000 0px, #000 100px, #fff 100px, #fff 200px)";
-	}
-
-	isVertical = !isVertical;
+	// Swap the black and white stripes; the screen never goes fully black.
+	whiteFirst = !whiteFirst;
+	drawMain();
+	drawBar();
 }, 123);
 
 function toggleFlashing() {
@@ -43,13 +66,15 @@ function toggleFlashing() {
 		justify-content: center;
 		width: 100vw;
 		height: 100vh;
-		background-image: repeating-linear-gradient(
-			to right,
-			#000 0px,
-			#000 100px,
-			#fff 100px,
-			#fff 200px
-		);
+		/* the stripes are drawn by drawMain(), their width is COLUMN_WIDTH */
+	}
+
+	#cursor-bar {
+		display: none;
+		position: fixed;
+		left: 0;
+		width: 100%;
+		pointer-events: none;
 	}
 </style>
 </html>
